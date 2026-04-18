@@ -40,7 +40,8 @@ class StringStreamTest extends StreamTestCase
     {
         $stream = new StringStream('foobär');
 
-        $this->assertEquals(6, $stream->getSize());
+        // Byte length (UTF-8: ä is two octets); streams are byte-oriented like HTTP bodies.
+        $this->assertEquals(7, $stream->getSize());
 
         $stream->rewind();
         $chars = '';

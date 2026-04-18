@@ -25,6 +25,10 @@ use PSX\Http\StreamInterface;
 /**
  * Stream which works on a string
  *
+ * Length and offsets are in bytes so HTTP bodies (including binary) are handled
+ * correctly. Do not use mb_* here: binary is not UTF-8 and character length
+ * would diverge from the on-the-wire byte length.
+ *
  * @author  Christoph Kappestein <christoph.kappestein@gmail.com>
  * @license http://www.apache.org/licenses/LICENSE-2.0
  * @link    https://phpsx.org
@@ -38,7 +42,7 @@ class StringStream implements StreamInterface
     public function __construct(string $data = '')
     {
         $this->data   = $data;
-        $this->length = mb_strlen($data);
+        $this->length = strlen($data);
     }
 
     public function close()
@@ -118,14 +122,15 @@ class StringStream implements StreamInterface
     public function write($string)
     {
         if ($this->isWritable()) {
-            $length = mb_strlen($string);
-            $pre    = mb_substr($this->data ?? '', 0, $this->pointer);
-            $post   = mb_substr($this->data ?? '', $this->pointer + $length);
+            $string = (string) $string;
+            $length = strlen($string);
+            $pre    = substr($this->data ?? '', 0, $this->pointer);
+            $post   = substr($this->data ?? '', $this->pointer + $length);
 
             $this->data = $pre . $string . $post;
 
             $this->pointer+= $length;
-            $this->length = mb_strlen($this->data);
+            $this->length = strlen($this->data);
 
             return $length;
         }
@@ -141,7 +146,7 @@ class StringStream implements StreamInterface
     public function read($length)
     {
         if ($this->isReadable()) {
-            $data = mb_substr($this->data ?? '', $this->pointer, $length);
+            $data = substr($this->data ?? '', $this->pointer, $length);
 
             $this->pointer+= $length;
 
@@ -157,7 +162,7 @@ class StringStream implements StreamInterface
             return '';
         }
 
-        $data = mb_substr($this->data, $this->pointer);
+        $data = substr($this->data, $this->pointer);
 
         $this->pointer = $this->length;
 
